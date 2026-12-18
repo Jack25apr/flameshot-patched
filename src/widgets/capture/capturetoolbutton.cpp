@@ -136,7 +136,7 @@ QColor CaptureToolButton::m_mainColor;
 
 static std::map<CaptureTool::Type, int> buttonTypeOrder
 {
-    { CaptureTool::TYPE_PENCIL, 0 }, { CaptureTool::TYPE_DRAWER, 1 }, { CaptureTool::TYPE_DASHEDLINE, 2 },
+    { CaptureTool::TYPE_PENCIL, 0 }, { CaptureTool::TYPE_DRAWER, 1 },
       { CaptureTool::TYPE_ARROW, 3 }, { CaptureTool::TYPE_SELECTION, 4 },
       { CaptureTool::TYPE_RECTANGLE, 5 }, { CaptureTool::TYPE_CIRCLE, 6 },
       { CaptureTool::TYPE_MARKER, 7 }, { CaptureTool::TYPE_TEXT, 8 },
@@ -166,11 +166,11 @@ int CaptureToolButton::getPriorityByButton(CaptureTool::Type b)
 }
 
 QList<CaptureTool::Type> CaptureToolButton::iterableButtonTypes = {
-    CaptureTool::TYPE_PENCIL,        CaptureTool::TYPE_DRAWER, CaptureTool::TYPE_DASHEDLINE,
+    CaptureTool::TYPE_PENCIL,        CaptureTool::TYPE_DRAWER,
     CaptureTool::TYPE_ARROW,         CaptureTool::TYPE_SELECTION,
-    CaptureTool::TYPE_RECTANGLE,     CaptureTool::TYPE_CIRCLE,
+    CaptureTool::TYPE_RECTANGLE,
     CaptureTool::TYPE_MARKER,        CaptureTool::TYPE_TEXT,
-    CaptureTool::TYPE_CIRCLECOUNT,   CaptureTool::TYPE_PIXELATE,
+    CaptureTool::TYPE_CIRCLE,        CaptureTool::TYPE_CIRCLECOUNT,   CaptureTool::TYPE_PIXELATE,
     CaptureTool::TYPE_INVERT,        CaptureTool::TYPE_SELECTIONINDICATOR,
     CaptureTool::TYPE_MOVESELECTION, CaptureTool::TYPE_UNDO,
     CaptureTool::TYPE_REDO,          CaptureTool::TYPE_COPY,

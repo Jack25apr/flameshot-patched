@@ -9,6 +9,11 @@ class CircleTool : public AbstractTwoPointTool
 {
     Q_OBJECT
 public:
+    void setDashed(bool dashed) { m_dashed = dashed; }
+    bool isDashed() const { return m_dashed; }
+private:
+    bool m_dashed = false;
+public:
     explicit CircleTool(QObject* parent = nullptr);
 
     QIcon icon(const QColor& background, bool inEditor) const override;

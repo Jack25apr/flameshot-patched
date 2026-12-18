@@ -136,6 +136,7 @@ QRect ArrowTool::boundingRect() const
 CaptureTool* ArrowTool::copy(QObject* parent)
 {
     auto* tool = new ArrowTool(parent);
+    tool->setDashed(m_dashed);
     copyParams(this, tool);
     return tool;
 }
@@ -148,9 +149,14 @@ void ArrowTool::copyParams(const ArrowTool* from, ArrowTool* to)
 
 void ArrowTool::process(QPainter& painter, const QPixmap& pixmap)
 {
+
     Q_UNUSED(pixmap)
-    painter.setPen(QPen(color(), size()));
+    QPen shaftPen(color(), size());
+    shaftPen.setStyle(m_dashed ? Qt::DashLine : Qt::SolidLine);
+    painter.save();
+    painter.setPen(shaftPen);
     painter.drawLine(getShorterLine(points().first, points().second, size()));
+    painter.restore();
     m_arrowPath = getArrowHead(points().first, points().second, size());
     painter.fillPath(m_arrowPath, QBrush(color()));
 }

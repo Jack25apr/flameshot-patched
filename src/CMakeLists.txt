@@ -416,4 +416,3 @@ if (APPLE)
     endif ()
 endif ()
 
-target_sources(flameshot PRIVATE tools/dashedline/dashedlinetool.cpp)

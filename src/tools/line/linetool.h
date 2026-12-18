@@ -17,10 +17,16 @@ public:
 
     CaptureTool* copy(QObject* parent = nullptr) override;
     void process(QPainter& painter, const QPixmap& pixmap) override;
+    void paintMousePreview(QPainter& painter, const CaptureContext& context) override;
+    bool isDashed() const { return m_dashed; }
+    void setDashed(bool dashed) { m_dashed = dashed; }
 
 protected:
     CaptureTool::Type type() const override;
 
 public slots:
     void pressed(CaptureContext& context) override;
+
+private:
+    bool m_dashed = false;
 };

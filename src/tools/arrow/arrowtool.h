@@ -9,6 +9,11 @@
 
 class ArrowTool : public AbstractTwoPointTool
 {
+public:
+    void setDashed(bool dashed) { m_dashed = dashed; }
+    bool isDashed() const { return m_dashed; }
+private:
+    bool m_dashed = false;
     Q_OBJECT
 public:
     explicit ArrowTool(QObject* parent = nullptr);

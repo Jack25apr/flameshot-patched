@@ -1,4 +1,3 @@
-#include "src/tools/dashedline/dashedlinetool.h"
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2017-2019 Alejandro Sirgo Rica & Contributors
 
@@ -41,7 +40,6 @@ CaptureTool* ToolFactory::CreateTool(CaptureTool::Type t, QObject* parent)
     switch (t) {
         if_TYPE_return_TOOL(TYPE_PENCIL, PencilTool);
         if_TYPE_return_TOOL(TYPE_DRAWER, LineTool);
-        if_TYPE_return_TOOL(TYPE_DASHEDLINE, DashedLineTool);
         if_TYPE_return_TOOL(TYPE_ARROW, ArrowTool);
         if_TYPE_return_TOOL(TYPE_SELECTION, SelectionTool);
         if_TYPE_return_TOOL(TYPE_RECTANGLE, RectangleTool);

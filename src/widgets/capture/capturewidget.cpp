@@ -10,6 +10,11 @@
 // <http://www.gnu.org/licenses/old-licenses/library.txt>
 
 #include "capturewidget.h"
+#include "src/tools/circle/circletool.h"
+#include "src/tools/pencil/penciltool.h"
+#include "src/tools/arrow/arrowtool.h"
+#include "src/tools/line/linetool.h"
+#include "src/tools/selection/selectiontool.h"
 #include "abstractlogger.h"
 #include "copytool.h"
 #include "src/config/cacheutils.h"
@@ -734,10 +739,26 @@ void CaptureWidget::mouseMoveEvent(QMouseEvent* e)
         }
     } else if (m_activeTool) {
         // drawing with a tool
-        if (m_adjustmentButtonPressed) {
+        const bool ctrlHeld = m_adjustmentButtonPressed ||
+                              ((e->modifiers() & Qt::ControlModifier) != 0) ||
+                              ((QApplication::queryKeyboardModifiers() & Qt::ControlModifier) != 0);
+        if (ctrlHeld) {
             m_activeTool->drawMoveWithAdjustment(e->pos());
         } else {
             m_activeTool->drawMove(e->pos());
+
+    if (auto* line = dynamic_cast<LineTool*>(m_activeTool.data())) {
+        line->setDashed(e->modifiers() & Qt::ShiftModifier);
+    }
+    if (auto* arrow = dynamic_cast<ArrowTool*>(m_activeTool.data())) {
+        arrow->setDashed(e->modifiers() & Qt::ShiftModifier);
+    }
+    if (auto* circle = dynamic_cast<CircleTool*>(m_activeTool.data())) {
+        circle->setDashed(e->modifiers() & Qt::ShiftModifier);
+    }
+    if (auto* pencil = dynamic_cast<PencilTool*>(m_activeTool.data())) {
+        pencil->setDashed(e->modifiers() & Qt::ShiftModifier);
+    }
         }
         // update drawing object
         updateTool(m_activeTool);
@@ -773,6 +794,27 @@ void CaptureWidget::mouseReleaseEvent(QMouseEvent* e)
         if (m_activeTool) {
             // end draw/edit
             m_activeTool->drawEnd(m_context.mousePos);
+
+    if (auto* line = dynamic_cast<LineTool*>(m_activeTool.data())) {
+        const bool shiftDown = (e->modifiers() & Qt::ShiftModifier) ||
+                               (QApplication::queryKeyboardModifiers() & Qt::ShiftModifier);
+        line->setDashed(shiftDown);
+    }
+    if (auto* arrow = dynamic_cast<ArrowTool*>(m_activeTool.data())) {
+        const bool shiftDown = (e->modifiers() & Qt::ShiftModifier) ||
+                               (QApplication::queryKeyboardModifiers() & Qt::ShiftModifier);
+        arrow->setDashed(shiftDown);
+    }
+    if (auto* circle = dynamic_cast<CircleTool*>(m_activeTool.data())) {
+        const bool shiftDown = (e->modifiers() & Qt::ShiftModifier) ||
+                               (QApplication::queryKeyboardModifiers() & Qt::ShiftModifier);
+        circle->setDashed(shiftDown);
+    }
+    if (auto* pencil = dynamic_cast<PencilTool*>(m_activeTool.data())) {
+        const bool shiftDown = (e->modifiers() & Qt::ShiftModifier) ||
+                               (QApplication::queryKeyboardModifiers() & Qt::ShiftModifier);
+        pencil->setDashed(shiftDown);
+    }
             if (m_activeTool->isValid()) {
                 pushToolToStack();
             } else if (!m_toolWidget) {
@@ -787,7 +829,6 @@ void CaptureWidget::mouseReleaseEvent(QMouseEvent* e)
     }
     m_mouseIsClicked = false;
     m_activeToolIsMoved = false;
-
     updateSelectionState();
     updateCursor();
 }
@@ -817,6 +858,144 @@ void CaptureWidget::setToolSize(int size)
 
 void CaptureWidget::keyPressEvent(QKeyEvent* e)
 {
+
+    auto syncDashStyle = [&](bool shiftDown) {
+        bool changed = false;
+        bool redrawCommitted = false;
+
+        auto applyDashed = [&](auto* tool, bool isActive) {
+            if (tool && tool->isDashed() != shiftDown) {
+                tool->setDashed(shiftDown);
+                changed = true;
+                if (!isActive) {
+                    redrawCommitted = true;
+                }
+            }
+        };
+
+        auto activeObj = activeToolObject();
+        auto* lineActive = dynamic_cast<LineTool*>(m_activeTool.data());
+        auto* lineCommitted = dynamic_cast<LineTool*>(activeObj.data());
+        if (lineActive) {
+            applyDashed(lineActive, true);
+        } else if (lineCommitted) {
+            applyDashed(lineCommitted, false);
+        }
+
+        auto* circleActive = dynamic_cast<CircleTool*>(m_activeTool.data());
+        auto* circleCommitted = dynamic_cast<CircleTool*>(activeObj.data());
+        if (circleActive) {
+            applyDashed(circleActive, true);
+        } else if (circleCommitted) {
+            applyDashed(circleCommitted, false);
+        }
+
+        auto* selActive = dynamic_cast<SelectionTool*>(m_activeTool.data());
+        auto* selCommitted = dynamic_cast<SelectionTool*>(activeObj.data());
+        if (selActive) {
+            applyDashed(selActive, false);
+        } else if (selCommitted) {
+            applyDashed(selCommitted, false);
+        }
+
+        auto* pencilActive = dynamic_cast<PencilTool*>(m_activeTool.data());
+        auto* pencilCommitted = dynamic_cast<PencilTool*>(activeObj.data());
+        if (pencilActive) {
+            if (pencilActive->isDashed() != shiftDown) {
+                pencilActive->setDashed(shiftDown);
+                changed = true;
+            }
+        } else if (pencilCommitted) {
+            if (pencilCommitted->isDashed() != shiftDown) {
+                pencilCommitted->setDashed(shiftDown);
+                changed = true;
+                redrawCommitted = true;
+            }
+        }
+
+        if (redrawCommitted) {
+            drawToolsData();
+        }
+        if (changed) {
+            update();
+        }
+    };
+
+    if (e->key() == Qt::Key_D && !(e->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))) {
+        bool nextDashed = true;
+        auto activeObj = activeToolObject();
+        if (auto* line = dynamic_cast<LineTool*>(m_activeTool.data())) {
+            nextDashed = !line->isDashed();
+        } else if (auto* line = dynamic_cast<LineTool*>(activeObj.data())) {
+            nextDashed = !line->isDashed();
+        } else if (auto* circle = dynamic_cast<CircleTool*>(m_activeTool.data())) {
+            nextDashed = !circle->isDashed();
+        } else if (auto* sel = dynamic_cast<SelectionTool*>(m_activeTool.data())) {
+            nextDashed = !sel->isDashed();
+        }
+        syncDashStyle(nextDashed);
+        if (auto* arrow = dynamic_cast<ArrowTool*>(m_activeTool.data())) {
+            arrow->setDashed(!arrow->isDashed());
+            update();
+        }
+        if (auto* pencil = dynamic_cast<PencilTool*>(m_activeTool.data())) {
+            pencil->setDashed(!pencil->isDashed());
+            update();
+        }
+        return;
+    }
+    if (e->key() == Qt::Key_Shift) {
+        if (e->isAutoRepeat()) { return; }
+        const bool down = (e->modifiers() & Qt::ShiftModifier) ||
+                          ((QApplication::queryKeyboardModifiers() & Qt::ShiftModifier) != 0);
+        bool changed = false;
+        bool redrawCommitted = false;
+        auto activeObj = activeToolObject();
+
+        auto syncTool = [&](auto* tool, bool forceRedraw) {
+            if (tool && tool->isDashed() != down) {
+                tool->setDashed(down);
+                changed = true;
+                if (forceRedraw) {
+                    redrawCommitted = true;
+                }
+            }
+        };
+
+        if (auto* line = dynamic_cast<LineTool*>(m_activeTool.data())) {
+            syncTool(line, false);
+        } else if (auto* line = dynamic_cast<LineTool*>(activeObj.data())) {
+            syncTool(line, true);
+        }
+
+        if (auto* circle = dynamic_cast<CircleTool*>(m_activeTool.data())) {
+            syncTool(circle, false);
+        } else if (auto* circle = dynamic_cast<CircleTool*>(activeObj.data())) {
+            syncTool(circle, true);
+        }
+
+        if (auto* sel = dynamic_cast<SelectionTool*>(m_activeTool.data())) {
+            syncTool(sel, true);
+        } else if (auto* sel = dynamic_cast<SelectionTool*>(activeObj.data())) {
+            syncTool(sel, true);
+        }
+
+        if (auto* arrow = dynamic_cast<ArrowTool*>(m_activeTool.data())) {
+            arrow->setDashed(down);
+            changed = true;
+        }
+        if (auto* pencil = dynamic_cast<PencilTool*>(m_activeTool.data())) {
+            pencil->setDashed(down);
+            changed = true;
+        }
+
+        if (redrawCommitted) {
+            drawToolsData();
+        }
+        if (changed) {
+            update();
+        }
+    }
     // If the key is a digit, change the tool size
     bool ok;
     int digit = e->text().toInt(&ok);
@@ -832,11 +1011,18 @@ void CaptureWidget::keyPressEvent(QKeyEvent* e)
         m_toolSizeByKeyboard = 0;
     }
 
-    if (!m_selection->isVisible()) {
-        return;
-    } else if (e->key() == Qt::Key_Control) {
-        m_adjustmentButtonPressed = true;
-        updateCursor();
+    if (e->key() == Qt::Key_Q || e->key() == Qt::Key_E) {
+        const qreal sign = (e->key() == Qt::Key_Q) ? -1.0 : 1.0;
+        qreal delta = 1.0 * sign;
+        if (e->modifiers() & Qt::AltModifier) {
+            delta = 90.0 * sign;
+        }
+        auto* selR = dynamic_cast<SelectionTool*>(m_activeTool.data());
+        if (selR) {
+            selR->setRotationDeg(selR->rotationDeg() + delta);
+            update();
+            return;
+        }
     } else if (e->key() == Qt::Key_Enter) {
         // Make no difference for Return and Enter keys
         QCoreApplication::postEvent(
@@ -847,6 +1033,42 @@ void CaptureWidget::keyPressEvent(QKeyEvent* e)
 
 void CaptureWidget::keyReleaseEvent(QKeyEvent* e)
 {
+    if (e->key() == Qt::Key_Shift) {
+        if (e->isAutoRepeat()) {
+            return;
+        }
+        const bool down = false;
+        bool changed = false;
+        bool redrawCommitted = false;
+        auto activeObj = activeToolObject();
+
+        auto applyRelease = [&](CaptureTool* tool, bool forceRedraw) {
+            if (!tool) {
+                return;
+            }
+            if (auto* t = dynamic_cast<LineTool*>(tool)) {
+                if (t->isDashed() != down) { t->setDashed(down); changed = true; if (forceRedraw) redrawCommitted = true; }
+            } else if (auto* t = dynamic_cast<CircleTool*>(tool)) {
+                if (t->isDashed() != down) { t->setDashed(down); changed = true; if (forceRedraw) redrawCommitted = true; }
+            } else if (auto* t = dynamic_cast<SelectionTool*>(tool)) {
+                if (t->isDashed() != down) { t->setDashed(down); changed = true; redrawCommitted = true; }
+            } else if (auto* t = dynamic_cast<ArrowTool*>(tool)) {
+                if (t->isDashed() != down) { t->setDashed(down); changed = true; }
+            } else if (auto* t = dynamic_cast<PencilTool*>(tool)) {
+                if (t->isDashed() != down) { t->setDashed(down); changed = true; }
+            }
+        };
+
+        applyRelease(m_activeTool.data(), false);
+        applyRelease(activeObj.data(), true);
+
+        if (redrawCommitted) {
+            drawToolsData();
+        }
+        if (changed || redrawCommitted) {
+            update();
+        }
+    }
     if (e->key() == Qt::Key_Control) {
         m_adjustmentButtonPressed = false;
         updateCursor();
@@ -1488,6 +1710,14 @@ void CaptureWidget::updateTool(CaptureTool* tool)
 
     QRect toolObjectRect = paddedUpdateRect(tool->boundingRect());
 
+    if (auto* selR = dynamic_cast<SelectionTool*>(tool);
+        selR && !qFuzzyIsNull(selR->rotationDeg())) {
+        oldPreviewRect = QRect();
+        oldToolObjectRect = QRect();
+        update();
+        return;
+    }
+
     // old rects are united with current rects to handle sudden mouse movement
     update(previewRect);
     update(toolObjectRect);
@@ -1540,9 +1770,18 @@ void CaptureWidget::drawToolsData(bool drawSelection)
     // TODO refactor this for performance. The objects should not all be updated
     // at once every time
     QPixmap pixmapItem = m_context.origScreenshot;
+    bool hasRotatedSelection = false;
     for (auto toolItem : m_captureToolObjects.captureToolObjects()) {
         processPixmapWithTool(&pixmapItem, toolItem);
-        update(paddedUpdateRect(toolItem->boundingRect()));
+        if (auto* sel = dynamic_cast<SelectionTool*>(toolItem.data());
+            sel && !qFuzzyIsNull(sel->rotationDeg())) {
+            hasRotatedSelection = true;
+        } else {
+            update(paddedUpdateRect(toolItem->boundingRect()));
+        }
+    }
+    if (hasRotatedSelection) {
+        update();
     }
 
     m_context.screenshot = pixmapItem;

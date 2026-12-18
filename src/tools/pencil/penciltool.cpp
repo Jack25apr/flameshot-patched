@@ -32,14 +32,19 @@ CaptureTool* PencilTool::copy(QObject* parent)
 {
     auto* tool = new PencilTool(parent);
     copyParams(this, tool);
+    static_cast<PencilTool*>(tool)->setDashed(m_dashed);
     return tool;
 }
 
 void PencilTool::process(QPainter& painter, const QPixmap& pixmap)
 {
     Q_UNUSED(pixmap)
-    painter.setPen(QPen(m_color, size()));
+    painter.save();
+    QPen pen(m_color, size(), m_dashed ? Qt::DashLine : Qt::SolidLine,
+             Qt::RoundCap, Qt::RoundJoin);
+    painter.setPen(pen);
     painter.drawPolyline(m_points.data(), m_points.size());
+    painter.restore();
 }
 
 void PencilTool::paintMousePreview(QPainter& painter,

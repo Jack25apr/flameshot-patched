@@ -40,7 +40,9 @@ CaptureTool* CircleTool::copy(QObject* parent)
 void CircleTool::process(QPainter& painter, const QPixmap& pixmap)
 {
     Q_UNUSED(pixmap)
-    painter.setPen(QPen(color(), size()));
+    QPen pen(color(), size());
+    pen.setStyle(m_dashed ? Qt::DashLine : Qt::SolidLine);
+    painter.setPen(pen);
     painter.drawEllipse(QRect(points().first, points().second));
 }
 

@@ -36,6 +36,7 @@ CaptureTool* LineTool::copy(QObject* parent)
 {
     auto* tool = new LineTool(parent);
     copyParams(this, tool);
+    tool->setDashed(m_dashed);
     return tool;
 }
 
@@ -43,10 +44,17 @@ void LineTool::process(QPainter& painter, const QPixmap& pixmap)
 {
     Q_UNUSED(pixmap)
     painter.setPen(QPen(color(), size()));
-    painter.drawLine(points().first, points().second);
+        { auto p = painter.pen(); p.setStyle(m_dashed ? Qt::DashLine : Qt::SolidLine); painter.setPen(p); }
+painter.drawLine(points().first, points().second);
 }
 
 void LineTool::pressed(CaptureContext& context)
 {
     Q_UNUSED(context)
+}
+
+void LineTool::paintMousePreview(QPainter& painter, const CaptureContext& context)
+{
+    Q_UNUSED(context);
+    process(painter, QPixmap());
 }

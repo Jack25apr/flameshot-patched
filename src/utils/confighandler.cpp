@@ -128,7 +128,6 @@ static QMap<QString, QSharedPointer<KeySequence>> recognizedShortcuts = {
 //           NAME                           DEFAULT_SHORTCUT
     SHORTCUT("TYPE_PENCIL"              ,   "P"                     ),
     SHORTCUT("TYPE_DRAWER"              ,   "D"                     ),
-    SHORTCUT("TYPE_DASHEDLINE"          ,   "Shift+D"               ),
     SHORTCUT("TYPE_ARROW"               ,   "A"                     ),
     SHORTCUT("TYPE_SELECTION"           ,   "S"                     ),
     SHORTCUT("TYPE_RECTANGLE"           ,   "R"                     ),

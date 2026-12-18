@@ -51,4 +51,5 @@ protected:
     // use m_padding to extend the area of the backup
     bool m_supportsOrthogonalAdj = false;
     bool m_supportsDiagonalAdj = false;
+    void setPoints(const QPair<QPoint, QPoint>& pts) { m_points = pts; }
 };
