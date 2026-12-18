@@ -415,3 +415,5 @@ if (APPLE)
         message("Unable to find executable ${MAC_DEPLOY_QT}.")
     endif ()
 endif ()
+
+target_sources(flameshot PRIVATE tools/dashedline/dashedlinetool.cpp)

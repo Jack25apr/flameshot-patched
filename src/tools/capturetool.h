@@ -26,6 +26,7 @@ public:
         NONE = -1,
         TYPE_PENCIL = 0,
         TYPE_DRAWER = 1,
+        TYPE_DASHEDLINE = 99,
         TYPE_ARROW = 2,
         TYPE_SELECTION = 3,
         TYPE_RECTANGLE = 4,

@@ -6,6 +6,7 @@
 #include "src/tools/capturetool.h"
 #include "valuehandler.h"
 #include <QCoreApplication>
+#include <QFileInfo>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
@@ -127,6 +128,7 @@ static QMap<QString, QSharedPointer<KeySequence>> recognizedShortcuts = {
 //           NAME                           DEFAULT_SHORTCUT
     SHORTCUT("TYPE_PENCIL"              ,   "P"                     ),
     SHORTCUT("TYPE_DRAWER"              ,   "D"                     ),
+    SHORTCUT("TYPE_DASHEDLINE"          ,   "Shift+D"               ),
     SHORTCUT("TYPE_ARROW"               ,   "A"                     ),
     SHORTCUT("TYPE_SELECTION"           ,   "S"                     ),
     SHORTCUT("TYPE_RECTANGLE"           ,   "R"                     ),
@@ -174,11 +176,18 @@ static QMap<QString, QSharedPointer<KeySequence>> recognizedShortcuts = {
 
 // CLASS CONFIGHANDLER
 
+namespace {
+QString portableConfigPath()
+{
+    const QString path =
+      QDir(QCoreApplication::applicationDirPath()).filePath("flameshot.ini");
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    return path;
+}
+}
+
 ConfigHandler::ConfigHandler()
-  : m_settings(QSettings::IniFormat,
-               QSettings::UserScope,
-               qApp->organizationName(),
-               qApp->applicationName())
+  : m_settings(portableConfigPath(), QSettings::IniFormat)
 {
     static bool firstInitialization = true;
     if (firstInitialization) {
