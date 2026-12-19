@@ -1018,10 +1018,65 @@ void CaptureWidget::keyPressEvent(QKeyEvent* e)
             delta = 90.0 * sign;
         }
         auto* selR = dynamic_cast<SelectionTool*>(m_activeTool.data());
+        const bool isCommitted = (selR == nullptr);
+        if (isCommitted) {
+            selR = dynamic_cast<SelectionTool*>(activeToolObject().data());
+        }
         if (selR) {
-            selR->setRotationDeg(selR->rotationDeg() + delta);
+            if (isCommitted && !m_existingObjectIsChanged) {
+                m_captureToolObjectsBackup = m_captureToolObjects;
+                m_existingObjectIsChanged = true;
+            }
+            selR->rotateAroundAnchor(delta, !isCommitted);
+            if (isCommitted) {
+                drawToolsData();
+            }
             update();
             return;
+        }
+    } else if (e->key() == Qt::Key_Z || e->key() == Qt::Key_X) {
+        const qreal sign = (e->key() == Qt::Key_Z) ? -1.0 : 1.0;
+        qreal delta = 1.0 * sign;
+        if (e->modifiers() & Qt::AltModifier) {
+            delta = 90.0 * sign;
+        }
+        auto* selR = dynamic_cast<SelectionTool*>(m_activeTool.data());
+        const bool isCommitted = (selR == nullptr);
+        if (isCommitted) {
+            selR = dynamic_cast<SelectionTool*>(activeToolObject().data());
+        }
+        if (selR) {
+            if (isCommitted && !m_existingObjectIsChanged) {
+                m_captureToolObjectsBackup = m_captureToolObjects;
+                m_existingObjectIsChanged = true;
+            }
+            selR->rotateAroundAnchor(delta, false);
+            if (isCommitted) {
+                drawToolsData();
+            }
+            update();
+            return;
+        }
+    } else if (e->key() == Qt::Key_BracketLeft || e->key() == Qt::Key_BracketRight ||
+               e->key() == Qt::Key_Minus || e->key() == Qt::Key_Equal) {
+        if (m_activeTool.isNull()) {
+            if (auto* sel = dynamic_cast<SelectionTool*>(activeToolObject().data())) {
+                const int step = (e->modifiers() & Qt::AltModifier) ? 20 : 4;
+                int dw = 0;
+                int dh = 0;
+                if (e->key() == Qt::Key_BracketLeft) { dw = -step; }
+                else if (e->key() == Qt::Key_BracketRight) { dw = step; }
+                else if (e->key() == Qt::Key_Minus) { dh = -step; }
+                else if (e->key() == Qt::Key_Equal) { dh = step; }
+                if (!m_existingObjectIsChanged) {
+                    m_captureToolObjectsBackup = m_captureToolObjects;
+                    m_existingObjectIsChanged = true;
+                }
+                sel->resizeWidthHeight(dw, dh, true);
+                drawToolsData();
+                update();
+                return;
+            }
         }
     } else if (e->key() == Qt::Key_Enter) {
         // Make no difference for Return and Enter keys

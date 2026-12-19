@@ -151,3 +151,41 @@ void SelectionTool::drawMoveWithAdjustment(const QPoint& p)
     );
     drawMove(adjusted);
 }
+
+void SelectionTool::rotateAroundAnchor(qreal deltaDeg, bool useInitialCorner)
+{
+    if (!useInitialCorner) {
+        m_hasAnchorPivot = false;
+        m_rotationDeg += deltaDeg;
+        return;
+    }
+
+    const QRectF bounds = QRectF(points().first, points().second).normalized();
+    if (!m_hasAnchorPivot) {
+        m_anchorPivot = QPointF(points().first);
+        m_hasAnchorPivot = true;
+    }
+
+    const QPointF oldCenter = bounds.center();
+    QTransform rot;
+    rot.translate(m_anchorPivot.x(), m_anchorPivot.y());
+    rot.rotate(deltaDeg);
+    rot.translate(-m_anchorPivot.x(), -m_anchorPivot.y());
+
+    const QPointF newCenter = rot.map(oldCenter);
+    const QPoint shift = (newCenter - oldCenter).toPoint();
+
+    m_rotationDeg += deltaDeg;
+    if (!shift.isNull()) {
+        AbstractTwoPointTool::move(points().first + shift);
+        m_lastMovePos += shift;
+    }
+}
+
+void SelectionTool::resizeWidthHeight(int deltaW, int deltaH, bool keepCenter)
+{
+    QTransform rot;
+    rot.rotate(m_rotationDeg);
+    const QPointF worldDelta = rot.map(QPointF(deltaW, deltaH));
+    resizeLocal(worldDelta.toPoint(), keepCenter);
+}

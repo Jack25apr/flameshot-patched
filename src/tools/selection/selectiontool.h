@@ -25,8 +25,11 @@ public:
     void drawObjectSelection(QPainter& painter) override;
     void move(const QPoint& pos) override;
     void resizeLocal(const QPoint& worldDelta, bool keepCenter = true);
+    void resizeWidthHeight(int deltaW, int deltaH, bool keepCenter = true);
 
     qreal rotationDeg() const { return m_rotationDeg; }
+    void rotateAroundAnchor(qreal deltaDeg, bool useInitialCorner);
+    void clearAnchorPivot() { m_hasAnchorPivot = false; }
     void setRotationDeg(qreal deg) { m_rotationDeg = deg; }
 
 protected:
@@ -37,6 +40,8 @@ public slots:
 
 private:
     qreal m_rotationDeg = 0.0;
+    bool m_hasAnchorPivot = false;
+    QPointF m_anchorPivot;
     QPoint m_lastMovePos;
     bool m_hasMoveAnchor = false;
     bool m_dashed{false};
